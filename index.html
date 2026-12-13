@@ -40,10 +40,14 @@
   .ant-rings i{position:absolute;left:50%;top:50%;width:10px;height:10px;background:#ff2b2b;border-radius:50%;transform:translate(-50%,-50%)}
   .ant-rings span{position:absolute;left:50%;top:50%;border:2px solid #ff6b6b;border-radius:50%;transform:translate(-50%,-50%);opacity:0}
   .antenna.sending .ant-rings span{animation:ringPulse 1s infinite}
+  .antenna.listening .ant-rings span{animation:ringPulse 2s infinite}
   .antenna.sending .ant-rings span:nth-child(2){animation-delay:.33s}
   .antenna.sending .ant-rings span:nth-child(3){animation-delay:.66s}
   @keyframes ringPulse{0%{width:12px;height:12px;opacity:.9}100%{width:62px;height:62px;opacity:0}}
   #antennaReadout{font-family:Consolas,Menlo,monospace;font-size:13px;line-height:1.5}
+  .meter{height:10px;background:#222;border:1px solid #7a1010;border-radius:5px;overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;width:0%;background:#ff2a2a;transition:width .12s linear}
+  #antennaModel,#hostAntennaReadout{font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.5}
   .lang{background:#000;border:1px solid #5c0d0d;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.65}
   #dataMenu{background:#000;border:1px solid #7a1010;border-radius:8px;padding:10px 12px;margin-top:10px}
   #dataMenu h3{margin:0 0 6px;font-size:16px;color:#ff6b6b}
@@ -121,6 +125,20 @@
       <label>Packet frequency, in Hz
         <input type="number" id="packetFreq" min="50" max="5000" value="1000">
       </label>
+      <label>Antenna gain (emulated)
+        <select id="antennaGain">
+          <option value="0">0 dBi</option>
+          <option value="3" selected>3 dBi</option>
+          <option value="6">6 dBi</option>
+        </select>
+      </label>
+      <label>Antenna direction (emulated)
+        <select id="antennaDir">
+          <option value="omni" selected>Omni — all directions</option>
+          <option value="front">Front only</option>
+          <option value="back">Back only</option>
+        </select>
+      </label>
       <p id="listenStatus">Receiver: not listening.</p>
       <div class="row">
         <button id="listenBtn" class="ghost" type="button">Listen for packet</button>
@@ -143,7 +161,7 @@
       Read a pixel: <code>=p10xp1</code> with no number after it shows pixel 1.<br>
       Join actions with <code>+</code>: <code>=p10xp1=16711680+p10xp2=65280</code><br>
       <code>=alienx</code> creates this terminal. <code>=01x1</code> clears the display, <code>=01x2</code> fills it white, <code>=01x3</code> stripes, <code>=01x4</code> checkerboard, <code>=01x5</code> diagonal. <code>=10xdemo</code> runs a small program inside the terminal. Colour names also work: <code>=p10xp1=red</code><br>
-      <code>=data</code> opens a small vibration/frequency menu in the terminal. Pick a frequency, pick how long, hit Enter to send it out. <code>=antenna</code> is the virtual antenna: the code controls what frequency and vibration it sends out. <code>=antenna=432</code> sets its frequency. <code>=antennasend</code> sends it out. <code>=antennaoff</code> stops it.<br>
+      <code>=data</code> opens a small vibration/frequency menu in the terminal. Pick a frequency, pick how long, hit Enter to send it out. <code>=antenna</code> is the virtual antenna: the code controls what frequency and vibration it sends out. <code>=antenna=432</code> sets its frequency. <code>=antennasend</code> sends it out. <code>=antennaoff</code> stops it. <code>=hostantenna</code> shows the host antenna. Both antennas emulate real antennas in software: tuned frequency, gain, direction, and a signal meter. The link between them is the tone through the air, heard by the other device's microphone.<br>
       <code>=data packet</code> sends a packet at the packet frequency (1000 Hz unless you change it, or <code>=data packet=1500</code>). <code>=listen</code> makes this device listen with its microphone for a packet tone through the air. When a listening device hears the packet, all 1,440,000 of its pixels turn red. <code>=stoplisten</code> stops listening.
     </div>
   </section>
@@ -153,9 +171,9 @@
     <h2>Screen 2 &mdash; Virtual Display</h2>
     <div class="antenna" id="antenna">
       <div class="ant-rings" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
-      <div><strong>Virtual antenna</strong><div id="antennaReadout">Frequency: 432 Hz &mdash; Pattern: Steady &mdash; Idle</div></div>
+      <div><strong>Virtual antenna</strong><div id="antennaReadout">Frequency: 432 Hz &mdash; Pattern: Steady &mdash; Idle</div><div id="antennaModel">Emulated dipole &mdash; Gain: 3 dBi &mdash; Omni &mdash; Signal: 0%</div><div class="meter" aria-hidden="true"><i id="signalMeter"></i></div><div id="hostAntennaReadout">Host antenna: not listening.</div></div>
     </div>
-    <p class="small">The virtual antenna is a picture on this page. The code controls what frequency and vibration it sends out, as a tone and vibration on the device this page is open on. It does not use the device's real antenna and does not send radio.</p>
+    <p class="small">Both antennas emulate real antennas in software: tuned frequency, gain, direction, and a signal meter. The code controls what frequency and vibration the sending antenna sends out, as a tone and vibration on the device this page is open on, and the host antenna listens for that tone with its microphone. They do not use the device's real antenna and do not send radio.</p>
     <p>1200 &times; 1200 virtual pixels. Click the display to pick a pixel. The zoom box makes one pixel big enough to see.</p>
     <canvas id="display" width="1200" height="1200"></canvas>
     <div class="zoomrow">
@@ -375,7 +393,7 @@
     print("=alienx  creates the terminal. =01x1 clear, =01x2 white, =01x3 stripes, =01x4 checker, =01x5 diagonal.");
     print("=10xdemo runs a program. clear clears this log only. status shows the display.", "dim");
     print("=data opens the vibration/frequency menu in this terminal.", "dim");
-    print("=data packet sends a packet at 1000 Hz for 2 seconds, vibration double pulse. =listen listens for it and turns all pixels red.", "dim");
+    print("=data packet sends a packet at 1000 Hz for 2 seconds, vibration double pulse. =listen makes the host antenna try to pick up the frequency with its microphone, and the vibration as a response when it hears it, and turns all pixels red.", "dim");
     print("=antenna is the virtual antenna. =antenna=432 sets its frequency. =antennasend sends it out. =antennaoff stops it.", "dim");
   }
   // ---- =data vibration / frequency menu ----
@@ -393,15 +411,34 @@
     print("=data — vibration/frequency menu open. Pick a frequency, pick how long, then hit Enter.", "ok");
     document.getElementById("freqNum").focus();
   }
-  // ---- virtual antenna: a picture on this page, controlled by the code ----
-  function updateAntenna(statusText){
+  // ---- virtual antenna: emulates a real antenna in software ----
+  // The emulation is a model on this page: tuned frequency, gain, direction,
+  // sound wavelength in air, and a signal meter. It never uses real antenna
+  // hardware and never sends radio. The link to the host antenna is the
+  // tone through the air, heard by the other device's microphone.
+  var antennaSignal = 0;
+  function setAntennaSignal(pct){
+    antennaSignal = Math.max(0, Math.min(100, Math.round(pct)));
+    var m = document.getElementById("signalMeter"); if (m) m.style.width = antennaSignal + "%";
+  }
+  function setHostAntenna(text){ var h = document.getElementById("hostAntennaReadout"); if (h) h.textContent = "Host antenna: " + text; }
+  function updateAntenna(statusText, signalPct){
     var freq = parseInt(document.getElementById("freqNum").value, 10) || 432;
     var pat = document.getElementById("dataPattern");
     var patName = pat.options[pat.selectedIndex].text;
+    var gainEl = document.getElementById("antennaGain");
+    var gain = gainEl ? gainEl.value : "3";
+    var dirEl = document.getElementById("antennaDir");
+    var dirName = dirEl ? dirEl.options[dirEl.selectedIndex].text.split(" — ")[0] : "Omni";
     var sending = statusText === "Sending out";
     document.getElementById("antenna").classList.toggle("sending", sending);
     document.getElementById("antennaReadout").textContent =
       "Frequency: " + freq + " Hz — Pattern: " + patName + " — " + statusText;
+    var model = document.getElementById("antennaModel");
+    if (model) model.textContent = "Emulated dipole — Gain: " + gain + " dBi — " + dirName + " — Sound wavelength in air: " + (343 / freq).toFixed(3) + " m — Signal: " + antennaSignal + "%";
+    if (typeof signalPct === "number") setAntennaSignal(signalPct);
+    // Keep the model line's signal figure in step with the meter.
+    if (model) model.textContent = "Emulated dipole — Gain: " + gain + " dBi — " + dirName + " — Sound wavelength in air: " + (343 / freq).toFixed(3) + " m — Signal: " + antennaSignal + "%";
   }
   function stopData(silent){
     if (dataTimer){ clearTimeout(dataTimer); dataTimer = null; }
@@ -409,6 +446,7 @@
     if (dataOsc){ try { dataOsc.stop(); } catch (e) {} dataOsc = null; }
     if (dataCtx){ try { dataCtx.close(); } catch (e) {} dataCtx = null; }
     if (navigator.vibrate){ try { navigator.vibrate(0); } catch (e) {} }
+    setAntennaSignal(0);
     updateAntenna("Idle");
     if (!silent){
       document.getElementById("dataStatus").textContent = "Stopped.";
@@ -511,7 +549,8 @@
     } catch (e) { status += " — tone could not start on this device"; }
     if (navigator.vibrate){ try { navigator.vibrate([400, 200, 400]); status += " — vibrating"; } catch (e) {} }
     document.getElementById("dataStatus").textContent = status + ".";
-    updateAntenna("Sending out");
+    updateAntenna("Sending out", 85);
+    setHostAntenna("packet on its way at " + freq + " Hz — the listening device must hear the tone.");
     print(status + ". The receiving device must be listening, close enough to hear the tone.", "ok");
     dataTimer = setTimeout(function(){
       stopData(true);
@@ -523,7 +562,8 @@
     if (now < listenCooldownUntil) return;
     listenCooldownUntil = now + 3000;
     setAll(16711680);
-    updateAntenna("Packet received — all red");
+    updateAntenna("Packet received — all red", 100);
+    setHostAntenna("packet received at about " + Math.round(freq) + " Hz — all pixels red.");
     document.getElementById("listenStatus").textContent = "Receiver: packet heard at about " + Math.round(freq) + " Hz — all pixels red.";
     print("Packet received at about " + Math.round(freq) + " Hz — all 1,440,000 pixels turned red.", "ok");
     if (navigator.vibrate){ try { navigator.vibrate([300, 100, 300]); } catch (e) {} }
@@ -549,6 +589,10 @@
       var bins = new Uint8Array(listenAnalyser.frequencyBinCount);
       listenHits = 0;
       document.getElementById("listenStatus").textContent = "Receiver: listening for a packet at " + packetFreq() + " Hz. Play =data packet on the other device, close enough to hear it.";
+      document.getElementById("antenna").classList.add("listening");
+      updateAntenna("Trying to pick up");
+      setHostAntenna("trying to pick up a frequency and a vibration at " + packetFreq() + " Hz — frequency by microphone, vibration as an emulated response when the packet is heard.");
+      print("Host antenna is trying to pick up the packet frequency with its microphone. It cannot pick up another device's vibration through the air, so when it hears the packet it vibrates on this device instead.", "ok");
       print("Listening for a packet at " + packetFreq() + " Hz. The other device must play =data packet close enough for this microphone to hear it.", "ok");
       listenTimer = setInterval(function(){
         listenAnalyser.getByteFrequencyData(bins);
@@ -559,6 +603,12 @@
         var peak = 0, peakBin = lo;
         for (var b = lo; b <= hi; b++){ if (bins[b] > peak){ peak = bins[b]; peakBin = b; } }
         // Strong, narrow tone near the packet frequency, held briefly.
+        // Live signal meter for the emulated host antenna, trying to pick up.
+        setAntennaSignal(peak / 255 * 100);
+        var allPeak = 0, allBin = 0;
+        for (var b2 = 1; b2 < bins.length; b2++){ if (bins[b2] > allPeak){ allPeak = bins[b2]; allBin = b2; } }
+        if (allPeak >= 40) setHostAntenna("trying to pick up — hearing about " + Math.round(allBin * binHz) + " Hz, signal " + Math.round(allPeak / 255 * 100) + "% — waiting for the packet at " + target + " Hz, vibration emulated on receipt.");
+        else setHostAntenna("trying to pick up a frequency and a vibration — nothing strong yet — waiting for the packet at " + target + " Hz.");
         if (peak >= 160){ listenHits++; } else { listenHits = 0; }
         if (listenHits >= 3){
           listenHits = 0;
@@ -575,6 +625,10 @@
     if (listenStream){ listenStream.getTracks().forEach(function(t){ t.stop(); }); listenStream = null; }
     if (listenCtx){ try { listenCtx.close(); } catch (e) {} listenCtx = null; }
     listenAnalyser = null;
+    document.getElementById("antenna").classList.remove("listening");
+    setAntennaSignal(0);
+    setHostAntenna("not listening.");
+    updateAntenna("Idle");
     document.getElementById("listenStatus").textContent = "Receiver: not listening.";
     var lb = document.getElementById("listenBtn"); if (lb) lb.textContent = "Listen for packet";
     print("Stopped listening.", "dim");
@@ -640,8 +694,29 @@
     if (low === "=dataclose" || low === "dataclose"){ dataMenuEl().hidden = true; print("=data menu closed.", "dim"); return; }
     // Virtual antenna, controlled by the code
     if (low === "=antenna" || low === "antenna"){
-      updateAntenna(document.getElementById("antenna").classList.contains("sending") ? "Sending out" : "Idle");
-      print("Virtual antenna: " + document.getElementById("antennaReadout").textContent + ". Set it with =antenna=432, send it with =antennasend, stop it with =antennaoff.", "ok");
+      updateAntenna(document.getElementById("antenna").classList.contains("sending") ? "Sending out" : (listenTimer ? "Trying to pick up" : "Idle"));
+      print("Virtual antenna: " + document.getElementById("antennaReadout").textContent + ". " + document.getElementById("antennaModel").textContent + ". Set it with =antenna=432, gain with =antenna gain=6, send it with =antennasend, stop it with =antennaoff. See the host antenna with =hostantenna.", "ok");
+      return;
+    }
+    if (low === "=hostantenna" || low === "hostantenna"){
+      updateAntenna(listenTimer ? "Trying to pick up" : "Idle");
+      print("Host antenna: " + document.getElementById("hostAntennaReadout").textContent + " It emulates trying to pick up a frequency with its microphone and a vibration as a response when it hears the packet. It cannot pick up another device's vibration through the air.", "ok");
+      return;
+    }
+    var mGain = /^=?antenna\s+gain=(\d+)$/.exec(low);
+    if (mGain){
+      var g = parseInt(mGain[1], 10);
+      if (g !== 0 && g !== 3 && g !== 6){ print("Antenna gain must be 0, 3, or 6 dBi (emulated).", "err"); return; }
+      document.getElementById("antennaGain").value = String(g);
+      updateAntenna(listenTimer ? "Trying to pick up" : "Idle");
+      print("Antenna gain set to " + g + " dBi (emulated).", "ok");
+      return;
+    }
+    var mDir = /^=?antenna\s+direction=(omni|front|back)$/.exec(low);
+    if (mDir){
+      document.getElementById("antennaDir").value = mDir[1];
+      updateAntenna(listenTimer ? "Trying to pick up" : "Idle");
+      print("Antenna direction set to " + mDir[1] + " (emulated).", "ok");
       return;
     }
     var mAnt = /^=?antenna=(\d+)(?:[,\s]+(\d+))?$/.exec(low);
@@ -810,6 +885,8 @@
     else { startListen(); document.getElementById("listenBtn").textContent = "Stop listening"; }
   });
   document.getElementById("dataPattern").addEventListener("change", function(){ updateAntenna(document.getElementById("antenna").classList.contains("sending") ? "Sending out" : "Idle"); });
+  document.getElementById("antennaGain").addEventListener("change", function(){ updateAntenna(listenTimer ? "Trying to pick up" : "Idle"); });
+  document.getElementById("antennaDir").addEventListener("change", function(){ updateAntenna(listenTimer ? "Trying to pick up" : "Idle"); });
   document.getElementById("dataKind").addEventListener("change", function(){ updateAntenna(document.getElementById("antenna").classList.contains("sending") ? "Sending out" : "Idle"); });
   document.getElementById("dataStop").addEventListener("click", function(){ stopData(false); });
   document.getElementById("dataClose").addEventListener("click", function(){ stopData(true); dataMenuEl().hidden = true; });
